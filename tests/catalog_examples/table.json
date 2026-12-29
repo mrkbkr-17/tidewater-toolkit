@@ -1,0 +1,70 @@
+{
+  "from": "redshift",
+  "state": "ok",
+  "words": "Only the database each warehouse is connected to.",
+  "read_at": "2026-12-24T06:00:00+00:00",
+  "next": null,
+  "things": [
+    {
+      "id": "redshift:crm-prod-use1-k2m9/crm/sales.orders",
+      "kind": "table",
+      "name": "sales.orders",
+      "place": "crm-prod-use1-k2m9",
+      "description": "One row for each order a customer places in the shop.",
+      "owner": "Priya N.",
+      "rows": 18200000,
+      "bytes": 42000000000,
+      "facts": [],
+      "columns": [
+        [
+          "order_id",
+          "bigint",
+          "The order number customers see"
+        ],
+        [
+          "status",
+          "varchar",
+          "new, paid, shipped or cancelled"
+        ],
+        [
+          "refund_reason",
+          "varchar",
+          null
+        ]
+      ],
+      "use": {
+        "last": "2026-12-24T05:41:00+00:00",
+        "days": [
+          {
+            "day": "2026-12-22",
+            "queries": 61,
+            "programs": 20,
+            "people": [
+              [
+                "Priya N.",
+                22
+              ],
+              [
+                "Sam O.",
+                19
+              ]
+            ]
+          },
+          {
+            "day": "2026-12-23",
+            "queries": 20,
+            "programs": 20,
+            "people": []
+          }
+        ],
+        "together": [
+          [
+            "redshift:crm-prod-use1-k2m9/crm/sales.customers",
+            31
+          ]
+        ]
+      },
+      "url": "/redshift/tables/sales.orders"
+    }
+  ]
+}

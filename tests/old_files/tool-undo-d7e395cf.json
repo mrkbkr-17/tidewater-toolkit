@@ -1,0 +1,38 @@
+{
+  "kind": "demo/undo",
+  "version": 1,
+  "account_id": "111122223333",
+  "undoes": "sha256:3ddc0d3c23da32ded27d82c7cc6f8b60856fb7b4d30b040036f5ee189a70a121",
+  "before": {
+    "policy": null,
+    "threshold": 1.25,
+    "tags": {
+      "Owner": "\u65e5\u672c"
+    }
+  },
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "PutBucketPolicy",
+      "purpose": "put the policy back",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Caf\\u00e9\", \"Effect\": \"Deny\", \"Principal\": \"*\", \"Action\": \"s3:*\", \"Resource\": \"arn:aws:s3:::made-up-bucket\"}]}"
+      }
+    },
+    {
+      "service": "cloudwatch",
+      "operation": "PutMetricAlarm",
+      "purpose": "put the alarm back",
+      "parameters": {
+        "AlarmName": "made-up",
+        "Threshold": 0.5,
+        "Period": 300,
+        "ActionsEnabled": true,
+        "Dimensions": [],
+        "Account": "<account-id>"
+      }
+    }
+  ],
+  "checksum": "sha256:c2d6e88d25087d761cdd93f95a1a9cd32749d03c56c39a7ac5de82be0ad5610d"
+}

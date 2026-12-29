@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stops the service, on an upgrade too: its files are about to change under it. postinst starts it again.
+set -e
+
+# The tool's own words on what stays behind (in AWS, say), kept in its data folder while the program is still here,
+# and shown after apt's own words (postrm). As the service's user, with nothing of root's environment. It never stops a remove.
+leaves="@LEAVES@"
+if [ "$1" = remove ] && [ -n "$leaves" ] && getent passwd @USER@ >/dev/null; then
+    env -i PATH="$PATH" runuser -u @USER@ -- sh -c 'umask 077
+        note=$1; shift
+        timeout -k 5 30 "$@" >"$note.tmp" 2>/dev/null </dev/null && mv "$note.tmp" "$note"' \
+        sh @HOME@/stays.txt $leaves || true
+fi
+
+if [ -d /run/systemd/system ]; then
+    deb-systemd-invoke stop @PACKAGE@.service >/dev/null || true
+    # @second
+    # Both in one call, so a visit cannot start the service again between the two.
+    deb-systemd-invoke stop @SECOND@.socket @SECOND@.service >/dev/null || true
+    # @end
+fi

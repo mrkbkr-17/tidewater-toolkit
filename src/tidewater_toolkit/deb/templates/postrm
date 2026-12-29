@@ -1,0 +1,136 @@
+#!/bin/sh
+# Remove unplugs the tool from the console and keeps the settings and data. Purge deletes them; what the tool made in
+# AWS is never touched.
+set -e
+
+# As the service's user, who owns the folder: root would follow a link that user put in its place and delete elsewhere.
+unplug() {
+    if getent passwd tidewater >/dev/null; then
+        env -i PATH="$PATH" runuser -u tidewater -- rm -f "@PLUGINS@/$1.json" || true
+    fi
+}
+
+# The tool's own words, kept before the program went and read as the service's user. Plain characters only: that user wrote them, and this
+# is root's terminal.
+stays=@HOME@/stays.txt
+show_stays() {
+    if [ -f "$stays" ] && getent passwd @USER@ >/dev/null; then
+        echo
+        env -i PATH="$PATH" runuser -u @USER@ -- cat "$stays" | LC_ALL=C tr -cd '\n -~' | head -c 8000 || true
+        echo
+    fi
+}
+
+# @stays
+# What stays in AWS, in the tool's own words. They are part of this script, so nothing has to run or be read for them.
+own_words() {
+    echo
+    cat <<'@STAYSEND@'
+@STAYS@
+@STAYSEND@
+    echo
+}
+
+# @end
+# The closing message of a purge: what stays, in the install message's look (a banner, numbered parts, a closing line;
+# plain ASCII, 64 columns).
+closing() {
+    rule=$(printf '%64s' '' | tr ' ' '#')
+    printf '\n%s\n#\n#   @NAME@ IS REMOVED\n#   Its settings and data on this computer are deleted.\n#\n%s\n\n' "$rule" "$rule"
+    echo " WHAT STAYS"
+    echo
+    echo " 1. THE SYSTEM USER tidewater"
+    echo
+    if [ -d /var/lib/tidewater ]; then
+        echo "    Other Tidewater packages still use it. Remove it only"
+        echo "    once the last of them is gone:"
+    else
+        echo "    Debian packages leave the user they made. No Tidewater"
+        echo "    package is left, so you can remove it:"
+    fi
+    echo
+    echo "        sudo userdel tidewater"
+    echo
+    echo " 2. ANYTHING MADE IN AWS"
+    echo
+    echo "    Removing a package deletes nothing in AWS: what a tool"
+    echo "    made there stays until you delete it."
+    if [ "$listed" = yes ]; then
+        echo "    The list above names each part and how to delete it."
+    else
+        echo "    Each tool's README lists what it made there and how to"
+        echo "    delete it, in its part Uninstall."
+    fi
+    echo
+    printf '%64s\n' '' | tr ' ' '-'
+}
+
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    if [ -n "@PLUGIN@" ]; then
+        unplug "@PLUGIN@"
+    fi
+    # And the id an older version recorded, if it was another one.
+    record=/var/lib/tidewater/@TOOL@/plugin-id
+    if [ -f "$record" ] && [ ! -L "$record" ]; then
+        old=$(head -c 41 "$record")
+        case "$old" in
+            ""|*[!a-z0-9-]*) ;;
+            *) unplug "$old" ;;
+        esac
+    fi
+fi
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    systemctl --system daemon-reload >/dev/null || true
+fi
+
+if [ "$1" = remove ] && [ -n "@LEAVES@" ]; then
+    show_stays
+fi
+
+# @stays
+# The empty file only says when they were shown. Its folder is root's (own_account).
+said=/var/lib/tidewater/@TOOL@/stays.txt
+if [ "$1" = remove ]; then
+    rm -f "$said" 2>/dev/null || true
+    touch "$said" 2>/dev/null || true
+    own_words
+fi
+if [ "$1" = purge ] && [ -z "$(find "$said" -mmin -5 2>/dev/null)" ]; then
+    own_words
+fi
+
+# @end
+# Again when the package was removed some time ago; `apt purge` of an installed one has just shown it.
+if [ "$1" = purge ] && [ -n "@LEAVES@" ] && [ -n "$(find "$stays" -mmin +5 2>/dev/null)" ]; then
+    show_stays
+fi
+
+if [ "$1" = purge ]; then
+    if command -v deb-systemd-helper >/dev/null; then
+        deb-systemd-helper purge @PACKAGE@.service >/dev/null || true
+        # @second
+        deb-systemd-helper purge @SECOND@.socket >/dev/null || true
+        # @end
+    fi
+    listed=no
+    if [ -n "@LEAVES@" ] && [ -s "$stays" ]; then listed=yes; fi
+    # @stays
+    listed=yes
+    # @end
+    rm -rf /etc/tidewater/@TOOL@ /var/lib/tidewater/@TOOL@ /var/lib/tidewater/people/@TOOL@
+    # @own
+    # Its own account goes too: nothing of it is left, and no other package uses it.
+    if getent passwd @OWN@ >/dev/null && ! userdel @OWN@ 2>/dev/null; then
+        echo "The system user @OWN@ could not be deleted. To delete it: sudo userdel @OWN@" >&2
+    fi
+    # @end
+    # The shared tag and naming rules go with the last tool. The user stays, as Debian advises.
+    if [ -d /etc/tidewater ] && [ -z "$(ls -A /etc/tidewater | grep -vxE 'tags|naming' || true)" ]; then
+        rm -rf /etc/tidewater
+    fi
+    for dir in /var/lib/tidewater/people /var/lib/tidewater; do
+        [ ! -d "$dir" ] || rmdir --ignore-fail-on-non-empty "$dir"
+    done
+    closing
+fi

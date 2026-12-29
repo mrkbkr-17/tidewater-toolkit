@@ -1,0 +1,32 @@
+{
+  "from": "glue",
+  "state": "ok",
+  "words": "How often tables are used is not known: Glue does not count it.",
+  "read_at": "2026-12-24T06:00:00+00:00",
+  "next": null,
+  "things": [
+    {
+      "id": "glue:us-east-1/shop_lake",
+      "kind": "database",
+      "name": "shop_lake",
+      "place": "us-east-1",
+      "description": "Files of the shop as they arrive.",
+      "owner": null,
+      "rows": null,
+      "bytes": null,
+      "facts": [
+        [
+          "Place in S3",
+          "s3://demo-lake/shop/"
+        ],
+        [
+          "Tables",
+          "2"
+        ]
+      ],
+      "columns": [],
+      "use": null,
+      "url": "/p/glue/glue-databases?open=us-east-1-shop_lake"
+    }
+  ]
+}

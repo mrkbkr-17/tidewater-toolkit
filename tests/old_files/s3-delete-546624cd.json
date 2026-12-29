@@ -1,0 +1,24 @@
+{
+  "kind": "tidewater-s3compat-plan",
+  "version": 1,
+  "provider": "localstack",
+  "action": "delete",
+  "bucket": "made-up-bucket",
+  "region": "us-east-1",
+  "endpoint": "http://localhost:4566",
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "DeleteBucket",
+      "purpose": "delete the empty bucket",
+      "parameters": {
+        "Bucket": "made-up-bucket"
+      }
+    }
+  ],
+  "notes": [],
+  "limits": [],
+  "refused": null,
+  "confirm": "made-up-bucket",
+  "checksum": "sha256:edbdfa07ecb3c34396f0af0674ec6eaa0d3f677900e787be1e0abcfb7902acdd"
+}

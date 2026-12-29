@@ -1,0 +1,31 @@
+{
+  "kind": "demo/plan",
+  "version": 1,
+  "account_id": "<account-id>",
+  "before": {},
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "PutBucketPolicy",
+      "purpose": "refuse plain http \u2013 caf\u00e9",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Caf\\u00e9\", \"Effect\": \"Deny\", \"Principal\": \"*\", \"Action\": \"s3:*\", \"Resource\": \"arn:aws:s3:::made-up-bucket\"}]}"
+      }
+    },
+    {
+      "service": "cloudwatch",
+      "operation": "PutMetricAlarm",
+      "purpose": "warn early",
+      "parameters": {
+        "AlarmName": "made-up",
+        "Threshold": 0.5,
+        "Period": 300,
+        "ActionsEnabled": true,
+        "Dimensions": [],
+        "Account": "<account-id>"
+      }
+    }
+  ],
+  "checksum": "sha256:3ddc0d3c23da32ded27d82c7cc6f8b60856fb7b4d30b040036f5ee189a70a121"
+}

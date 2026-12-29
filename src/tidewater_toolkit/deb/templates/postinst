@@ -1,0 +1,303 @@
+#!/bin/sh
+# Makes the tidewater user, the tool's folders, its first settings file and the console's token, plugs the tool into
+# the console, then starts the service. Nothing here reaches AWS: the tool waits in "needs setup" until someone runs
+# its setup. Nobody is added to any group.
+set -e
+
+unit=@PACKAGE@.service
+etc=/etc/tidewater/@TOOL@
+data=/var/lib/tidewater/@TOOL@
+people=/var/lib/tidewater/people
+plugins=@PLUGINS@
+shipped=@SHIPPED@
+
+# root never writes or deletes in a folder the service's user owns: that user could point a folder there somewhere else.
+# With an empty environment, as that user can read the environment of anything it runs, and root's may hold secrets.
+as_tidewater() {
+    env -i PATH="$PATH" runuser -u tidewater -- "$@"
+}
+
+# @own
+# This service has an account of its own: the other tools' services all run as tidewater, so that user cannot read what this
+# one keeps. The folders here are root's, and only $state and $public inside are the service's. So here root may write in
+# $etc and $data, never in those two.
+own=@OWN@
+state=$data/state
+public=$data/public
+
+as_own() {
+    env -i PATH="$PATH" runuser -u "$own" -- "$@"
+}
+
+# From a version that ran as tidewater: its folder becomes root's, so tidewater can no longer put a link in it.
+close_folder() {
+    if [ "$(stat -c %U "$1")" = tidewater ]; then
+        chown root:root "$1"
+        chmod 0755 "$1"      # close_to_others closes it, once the settings file in it is moved
+        rm -f "$1"/*.tmp
+    fi
+}
+
+# Copies the folder $1 into the folder $2: tidewater reads and the new account writes, so root opens none of it. A link in it
+# goes over as a link.
+copy_over() {
+    moved=$({ { as_tidewater tar -C "$1" -cf - . && echo read >&3; } |
+        as_own tar -C "$2" -xf - && echo written >&3; } 3>&1) || true
+    case "$moved" in
+        *read*written*|*written*read*) return 0 ;;
+    esac
+    return 1
+}
+
+not_moved() {
+    echo "@PACKAGE@: what it keeps could not be moved to its own account. Nothing was deleted." >&2
+    echo "The lines above say why. After that is put right, run: sudo dpkg --configure -a" >&2
+    exit 1
+}
+
+# What that version kept goes over as a copy. The old folder is deleted only once the copy is whole and in its place. An
+# update that was cut off goes on from there.
+move_state() {
+    if [ -L "$state" ] && [ "$(stat -L -c %U "$state" 2>/dev/null)" != "$own" ]; then
+        echo "@PACKAGE@: $state is a link, and links are not followed here. Nothing was changed in it." >&2
+        echo "Put the folder itself in its place, then run: sudo dpkg --configure -a" >&2
+        exit 1
+    fi
+    if [ ! -e "$state" ] && [ -d "$state.old" ] && [ -d "$state.new" ]; then
+        mv "$state.new" "$state"
+    fi
+    if [ -d "$state" ] && [ ! -L "$state" ] && [ "$(stat -c %U "$state")" = tidewater ]; then
+        rm -rf "$state.new"
+        install -d -o "$own" -g "$own" -m 0700 "$state.new"
+        copy_over "$state" "$state.new" || { rm -rf "$state.new"; not_moved; }
+        as_own chmod 0700 "$state.new"
+        mv "$state" "$state.old"
+        mv "$state.new" "$state"
+    fi
+    if [ -d "$state.old" ] && [ ! -L "$state.old" ]; then
+        as_tidewater find "$state.old" -mindepth 1 -delete
+        rmdir "$state.old"
+    fi
+    [ -d "$state" ] || install -d -o "$own" -g "$own" -m 0700 "$state"
+}
+
+# The service's own AWS files stood beside $state in that version. They go into it the same way, and a link stays in their
+# place: the AWS settings in them may name a file by its old path.
+move_aws() {
+    if [ -d "$data/aws" ] && [ ! -L "$data/aws" ]; then
+        if ! as_own test -e "$state/aws"; then
+            as_own rm -rf "$state/aws.new"
+            as_own mkdir -m 0700 "$state/aws.new"
+            copy_over "$data/aws" "$state/aws.new" || { as_own rm -rf "$state/aws.new"; not_moved; }
+            as_own mv "$state/aws.new" "$state/aws"
+        fi
+        mv "$data/aws" "$data/aws.old"
+    fi
+    if [ -d "$data/aws.old" ] && [ ! -L "$data/aws.old" ]; then
+        if [ "$(stat -c %U "$data/aws.old")" = tidewater ]; then
+            as_tidewater find "$data/aws.old" -mindepth 1 -delete
+            rmdir "$data/aws.old"
+        else
+            rm -rf "$data/aws.old"      # made by root, so nobody else can put a link in it
+        fi
+        [ -e "$data/aws" ] || [ -L "$data/aws" ] || ln -s state/aws "$data/aws"
+    fi
+}
+
+# @end
+# Other users of this computer may not list the settings and data folders, only pass through them, and may not read
+# settings.toml: it may name an account, a role or buckets. New ones are made so; older versions made the folders 0755 and
+# the file 0644, and this closes them once. A folder that is not 0755 was closed before, or someone chose its mode: then the
+# file's mode is someone's choice too, and both stay. The file goes first, so an update that was cut off does it again.
+close_to_others() {
+    file=$etc/settings.toml
+    if [ -n "$(find "$etc" -maxdepth 0 -type d -perm 0755)" ] && [ -f "$file" ]; then
+        if [ "$(stat -c %U "$etc")" = root ]; then
+            find "$file" -maxdepth 0 -type f -perm 0644 -exec chgrp @USER@ {} + -exec chmod 0640 {} +
+        else    # not as root in a folder that is not root's; a file the service does not own stays as it is
+            [ "$(stat -c %U "$file")" != @USER@ ] ||
+                env -i PATH="$PATH" runuser -u @USER@ -- find "$file" -maxdepth 0 -type f -perm 0644 -exec chmod 0640 {} +
+        fi
+    fi
+    find "$etc" "$data" -maxdepth 0 -type d -perm 0755 -exec chmod 0711 {} +
+}
+
+# Copies a shipped plug-in file into the console's folder, as the tidewater user, written aside and renamed so the
+# console never reads half a file. Owner-only: the console runs as tidewater too.
+plug_in() {
+    [ -f "$shipped/$1.json" ] || return 0
+    [ -d "$plugins" ] || as_tidewater install -d -m 2750 "$plugins"
+    as_tidewater sh -c 'umask 077
+        cp "$1" "$2.tmp" && mv "$2.tmp" "$2"' sh "$shipped/$1.json" "$plugins/$1.json"
+}
+
+if [ "$1" = configure ]; then
+    if ! getent passwd tidewater >/dev/null; then
+        adduser --system --group --quiet --home /var/lib/tidewater --no-create-home \
+            --shell /usr/sbin/nologin tidewater
+    fi
+    for dir in /etc/tidewater /var/lib/tidewater "$people"; do
+        [ -d "$dir" ] || install -d -m 0755 "$dir"
+    done
+    # @shared
+    # Settings and data: what the service writes is its own (UMask=0077), and the token below is owner-only.
+    for dir in "$etc" "$data"; do
+        [ -d "$dir" ] || install -d -o tidewater -g tidewater -m 0711 "$dir"
+    done
+    # @end
+    # @own
+    if ! getent passwd "$own" >/dev/null; then
+        adduser --system --group --quiet --home "$state" --no-create-home --shell /usr/sbin/nologin "$own"
+    fi
+    for dir in "$etc" "$data"; do
+        [ -d "$dir" ] || install -d -m 0711 "$dir"
+        close_folder "$dir"
+    done
+    move_state
+    move_aws
+    # @end
+    # @own
+    # What every user of this computer may read of it, such as that the tool is off for now.
+    [ ! -L "$public" ] || rm -f "$public"
+    [ -d "$public" ] || install -d -o "$own" -g "$own" -m 0755 "$public"
+    # @end
+    for dir in /etc/tidewater/tags /etc/tidewater/naming; do
+        [ -d "$dir" ] || install -d -o tidewater -g tidewater -m 0750 "$dir"
+        # @own
+        as_tidewater chmod 0755 "$dir"      # this service reads the shared rules too; only tidewater writes them
+        # @end
+    done
+    # Each person's own undo notes, like /tmp: anyone may add, only a file's owner may delete it. The command makes
+    # each person's own private folder inside it. The folder above is root's, not the service user's, so nobody can
+    # put a link in its place.
+    if [ ! -e "$people/@TOOL@" ] && [ ! -L "$people/@TOOL@" ]; then
+        mkdir -m 1777 "$people/@TOOL@"
+    fi
+    # @shared
+    # Written as the tidewater user: root never writes in a folder someone else owns.
+    if [ ! -e "$etc/settings.toml" ] && [ ! -L "$etc/settings.toml" ]; then
+        as_tidewater install -m 0640 /opt/tidewater/@TOOL@/settings.toml "$etc/settings.toml"
+    fi
+    # What the console and this tool know each other by; without it the service would not start. Owner-only: the
+    # console reads it as the same user.
+    if [ ! -e "$data/console.token" ]; then
+        as_tidewater sh -c 'umask 077
+            head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n" >"$1.tmp" && mv "$1.tmp" "$1"' sh "$data/console.token"
+    fi
+    # @end
+    # @own
+    # The settings are root's: a service of tidewater's cannot change where this one keeps things.
+    if [ "$(stat -c %U "$etc")" = "$own" ]; then
+        [ -e "$etc/settings.toml" ] || [ -L "$etc/settings.toml" ] ||
+            as_own install -m 0640 /opt/tidewater/@TOOL@/settings.toml "$etc/settings.toml"
+    elif [ ! -e "$etc/settings.toml" ] && [ ! -L "$etc/settings.toml" ]; then
+        install -o root -g "$own" -m 0640 /opt/tidewater/@TOOL@/settings.toml "$etc/settings.toml"
+    elif [ "$(stat -c %U "$etc/settings.toml")" = tidewater ]; then
+        as_tidewater cat "$etc/settings.toml" >"$etc/settings.toml.tmp"
+        chgrp "$own" "$etc/settings.toml.tmp"
+        chmod 0640 "$etc/settings.toml.tmp"
+        mv "$etc/settings.toml.tmp" "$etc/settings.toml"
+    fi
+    # @end
+    # @settings
+    # This service changes its settings file itself: the file, then the folder, become its own. After that root writes no more in it.
+    if [ "$(stat -c %U "$etc")" = root ]; then
+        [ -L "$etc/settings.toml" ] || chown "$own:$own" "$etc/settings.toml"
+        chown "$own:$own" "$etc"
+    fi
+    # @end
+    close_to_others
+    # @own
+    # What the console and this tool know each other by, once for each of them, as each wants a file only it can read.
+    if [ ! -e "$data/console.token" ]; then
+        rm -f "$data/console.token.tmp"
+        (umask 077
+            head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n" >"$data/console.token.tmp")
+        chown tidewater:tidewater "$data/console.token.tmp"
+        mv "$data/console.token.tmp" "$data/console.token"
+    fi
+    as_tidewater cat "$data/console.token" | as_own sh -c 'umask 077
+        cat >"$1.tmp" && mv "$1.tmp" "$1"' sh "$state/console.token"
+    # @end
+    # The plug-in id this package used before, kept in its data folder: when a new version names another id, the
+    # old file goes, so the console never keeps a tool twice. Only a plain id is ever removed.
+    record="$data/plugin-id"
+    if [ -f "$record" ] && [ ! -L "$record" ]; then
+        old=$(head -c 41 "$record")
+        case "$old" in
+            ""|*[!a-z0-9-]*) ;;
+            "@PLUGIN@") ;;
+            *) as_tidewater rm -f "$plugins/$old.json" || true ;;
+        esac
+    fi
+    # @shared
+    if [ -n "@PLUGIN@" ]; then
+        as_tidewater sh -c 'umask 022
+            printf %s "$2" >"$1.tmp" && mv "$1.tmp" "$1"' sh "$record" "@PLUGIN@"
+    elif [ -f "$record" ] && [ ! -L "$record" ]; then
+        as_tidewater rm -f "$record"
+    fi
+    # @end
+    # @own
+    rm -f "$record"
+    if [ -n "@PLUGIN@" ]; then
+        printf %s "@PLUGIN@" >"$record"
+        chmod 0644 "$record"
+    fi
+    # @end
+    # Plugged into the console with no command from anyone, whichever came first. The console reads its folder again
+    # by itself, so it is not restarted. The console's own package plugs in every tool already here.
+    if [ @ISCONSOLE@ = yes ]; then
+        for file in "$shipped"/*.json; do
+            [ -f "$file" ] && plug_in "$(basename "$file" .json)"
+        done
+    elif [ -n "@PLUGIN@" ] && [ -d /etc/tidewater/console ]; then
+        plug_in "@PLUGIN@"
+    fi
+fi
+
+# The console's own first-run state (setup code, certificate) is made before its service starts. "$2" is the version
+# being upgraded from, empty on a first install. A call that fails or hangs never stops the install: without its state
+# the console lets nobody in, and `sudo tidewater-console setup-code` makes it later.
+console=/opt/tidewater/console/bin/tidewater-console
+ask_console() {
+    env -i PATH="$PATH" timeout -k 5 60 "$console" "$@" </dev/null
+}
+if [ "$1" = configure ] && [ @ISCONSOLE@ = yes ] && [ -x "$console" ]; then
+    ask_console prepare --upgrade-from "$2" ||
+        echo "The console's first run is not prepared. Run: sudo tidewater-console setup-code" >&2
+fi
+
+case "$1" in
+    configure|abort-upgrade|abort-deconfigure|abort-remove)
+        deb-systemd-helper unmask "$unit" >/dev/null || true
+        # Enabled on the first install; after that the person's own choice stands.
+        if deb-systemd-helper --quiet was-enabled "$unit"; then
+            deb-systemd-helper enable "$unit" >/dev/null || true
+        else
+            deb-systemd-helper update-state "$unit" >/dev/null || true
+        fi
+        # @second
+        # The second service: only its socket is enabled and started; the first visit starts the service.
+        deb-systemd-helper unmask @SECOND@.socket >/dev/null || true
+        if deb-systemd-helper --quiet was-enabled @SECOND@.socket; then
+            deb-systemd-helper enable @SECOND@.socket >/dev/null || true
+        else
+            deb-systemd-helper update-state @SECOND@.socket >/dev/null || true
+        fi
+        # @end
+        if [ -d /run/systemd/system ]; then
+            systemctl --system daemon-reload >/dev/null || true
+            deb-systemd-invoke start "$unit" >/dev/null || true
+            # @second
+            deb-systemd-invoke start @SECOND@.socket >/dev/null || true
+            # @end
+        fi
+        ;;
+esac
+
+# Last, whichever package came first: the console's address and, while setup is not done, the setup code. Prints
+# nothing on an upgrade or once setup is done; never stops the install.
+if [ "$1" = configure ] && [ -x "$console" ]; then
+    ask_console setup-code --show-if-pending || true
+fi

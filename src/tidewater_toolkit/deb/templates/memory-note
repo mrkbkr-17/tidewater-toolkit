@@ -1,0 +1,32 @@
+#!/bin/sh
+# Says in the log and in `systemctl status` that it was the memory limit that stopped the service: systemd's own words are
+# "Failed with result 'oom-kill'", and its status forgets them once the service has started again.
+#   memory-note stopped   after every stop (ExecStopPost)
+#   memory-note started   after every start (ExecStartPost)
+# The note between the two is in /run and is gone at a normal stop. It never keeps the service from starting.
+note="$RUNTIME_DIRECTORY/memory-limit"
+
+case "$1" in
+    stopped)
+        rm -f "$note"
+        [ "$SERVICE_RESULT" != success ] || exit 0
+        group=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
+        # "oom" counts this service's own limit only: when the whole computer ran out of memory it stays 0.
+        times=$(sed -n 's/^oom //p' "$group/memory.events")
+        [ "${times:-0}" -gt 0 ] || exit 0
+        limit=$(cat "$group/memory.max")
+        case "$limit" in
+            ""|*[!0-9]*) limit="its memory limit" ;;
+            *) limit="its memory limit of $((limit / 1048576)) MB" ;;
+        esac
+        echo "<4>@PACKAGE@ was stopped because it reached $limit (MemoryMax). It starts again by itself." >&2
+        echo "<4>If this happens again, give it more: sudo systemctl edit @PACKAGE@" >&2
+        echo "Started again after it reached $limit (MemoryMax) at $(date '+%Y-%m-%d %H:%M')" >"$note"
+        ;;
+    started)
+        [ -f "$note" ] || exit 0
+        words=$(cat "$note")
+        echo "<4>$words" >&2
+        systemd-notify --status="$words" || true
+        ;;
+esac

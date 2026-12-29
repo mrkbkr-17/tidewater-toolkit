@@ -1,0 +1,235 @@
+[
+ {
+  "version": "0.1.0",
+  "commit": "fb8b6ad",
+  "date": "2026-12-14",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.2.0",
+  "commit": "a69f8dd",
+  "date": "2026-12-14",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.3.0",
+  "commit": "00237b4",
+  "date": "2026-12-14",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.3.0",
+  "commit": "eb69e3b",
+  "date": "2026-12-14",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.3.0",
+  "commit": "b2cb747",
+  "date": "2026-12-15",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.4.0",
+  "commit": "de9bbae",
+  "date": "2026-12-15",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.5.0",
+  "commit": "3944774",
+  "date": "2026-12-15",
+  "files": {
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "fbf6d5d",
+  "date": "2026-12-18",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "85b60b6",
+  "date": "2026-12-18",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "6eb2dab",
+  "date": "2026-12-18",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-not-finite": "tool-not-finite-d8e7ab7b.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-two-lines": "tool-two-lines-6fab6e18.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "1cf4cba",
+  "date": "2026-12-18",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "f575b43",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "1904884",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "2938da8",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "6ba03f4",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "7618903",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-bfba1699.json",
+   "s3-create": "s3-create-03f86e4d.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ },
+ {
+  "version": "0.6.0",
+  "commit": "8f68ce6",
+  "date": "2026-12-19",
+  "files": {
+   "s3-change": "s3-change-ad947abf.json",
+   "s3-create-few-features": "s3-create-few-features-991ca9eb.json",
+   "s3-create-kms": "s3-create-kms-0bf7114f.json",
+   "s3-create": "s3-create-cbf6653c.json",
+   "s3-delete": "s3-delete-546624cd.json",
+   "s3-refused": "s3-refused-5ace3cc9.json",
+   "tool-plan": "tool-plan-e100e128.json",
+   "tool-undo": "tool-undo-d7e395cf.json"
+  }
+ }
+]

@@ -1,0 +1,5 @@
+@PACKAGE@ (@VERSION@) stable; urgency=medium
+
+  * New release. What changed for you is in changelog.gz beside this file.
+
+ -- @MAINTAINER@  @DATE@

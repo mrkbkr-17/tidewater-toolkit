@@ -1,0 +1,593 @@
+{
+ "look": {
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Turns on Amazon RDS in Tidewater, at the level you picked. To take it away again, delete this stack.",
+  "Metadata": {
+   "Tidewater": {
+    "Level": "Look only",
+    "Undo": "To undo it, delete the stack tidewater-rds in AWS. Your databases and their backups stay, also those Tidewater made, and go on costing money until you delete them."
+   }
+  },
+  "Resources": {
+   "ThisComputer": {
+    "Type": "AWS::RolesAnywhere::TrustAnchor",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "look"
+      }
+     ],
+     "Source": {
+      "SourceType": "CERTIFICATE_BUNDLE",
+      "SourceData": {
+       "X509CertificateData": "CERTIFICATE"
+      }
+     }
+    }
+   },
+   "TidewaterRdsRole": {
+    "Type": "AWS::IAM::Role",
+    "Properties": {
+     "RoleName": "tidewater-rds-tool",
+     "Description": "Tidewater for Amazon RDS: Look only",
+     "MaxSessionDuration": 3600,
+     "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "rolesanywhere.amazonaws.com"
+        },
+        "Action": [
+         "sts:AssumeRole",
+         "sts:SetSourceIdentity",
+         "sts:TagSession"
+        ],
+        "Condition": {
+         "ArnEquals": {
+          "aws:SourceArn": {
+           "Fn::GetAtt": [
+            "ThisComputer",
+            "TrustAnchorArn"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     },
+     "Policies": [
+      {
+       "PolicyName": "tidewater-rds-tool",
+       "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+         {
+          "Sid": "SeeDatabases",
+          "Effect": "Allow",
+          "Action": [
+           "rds:DescribeDBInstances",
+           "rds:DescribeDBSnapshots",
+           "rds:DescribeDBInstanceAutomatedBackups",
+           "rds:DescribePendingMaintenanceActions",
+           "rds:DescribeEvents",
+           "rds:DescribeDBMajorEngineVersions",
+           "rds:ListTagsForResource",
+           "cloudwatch:GetMetricData",
+           "ec2:DescribeSecurityGroups"
+          ],
+          "Resource": "*",
+          "Condition": {
+           "StringEquals": {
+            "aws:RequestedRegion": {
+             "Fn::Sub": "${AWS::Region}"
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "look"
+      }
+     ]
+    }
+   },
+   "ThisComputerProfile": {
+    "Type": "AWS::RolesAnywhere::Profile",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "look"
+      }
+     ],
+     "DurationSeconds": 3600,
+     "RoleArns": [
+      {
+       "Fn::GetAtt": [
+        "TidewaterRdsRole",
+        "Arn"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "Outputs": {
+   "FinishInTidewater": {
+    "Description": "Click this link to go back to Tidewater.",
+    "Value": {
+     "Fn::Sub": "https://console.example/setup/aws?key=key&from=tidewater-rds%3A1%3A${AWS::AccountId}%3A${AWS::Region}%3A${ThisComputer.TrustAnchorId}%3A${ThisComputerProfile.ProfileId}%3A${AWS::StackName}%3Alook"
+    }
+   },
+   "ConnectionValue": {
+    "Description": "Only if the link does not work: paste this in Tidewater. It is not a password.",
+    "Value": {
+     "Fn::Sub": "tidewater-rds:1:${AWS::AccountId}:${AWS::Region}:${ThisComputer.TrustAnchorId}:${ThisComputerProfile.ProfileId}:${AWS::StackName}:look"
+    }
+   }
+  }
+ },
+ "start-stop-backup": {
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Turns on Amazon RDS in Tidewater, at the level you picked. To take it away again, delete this stack.",
+  "Metadata": {
+   "Tidewater": {
+    "Level": "Look, start, stop and back up",
+    "Undo": "To undo it, delete the stack tidewater-rds in AWS. Your databases and their backups stay, also those Tidewater made, and go on costing money until you delete them."
+   }
+  },
+  "Resources": {
+   "ThisComputer": {
+    "Type": "AWS::RolesAnywhere::TrustAnchor",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "start-stop-backup"
+      }
+     ],
+     "Source": {
+      "SourceType": "CERTIFICATE_BUNDLE",
+      "SourceData": {
+       "X509CertificateData": "CERTIFICATE"
+      }
+     }
+    }
+   },
+   "TidewaterRdsRole": {
+    "Type": "AWS::IAM::Role",
+    "Properties": {
+     "RoleName": "tidewater-rds-tool",
+     "Description": "Tidewater for Amazon RDS: Look, start, stop and back up",
+     "MaxSessionDuration": 3600,
+     "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "rolesanywhere.amazonaws.com"
+        },
+        "Action": [
+         "sts:AssumeRole",
+         "sts:SetSourceIdentity",
+         "sts:TagSession"
+        ],
+        "Condition": {
+         "ArnEquals": {
+          "aws:SourceArn": {
+           "Fn::GetAtt": [
+            "ThisComputer",
+            "TrustAnchorArn"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     },
+     "Policies": [
+      {
+       "PolicyName": "tidewater-rds-tool",
+       "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+         {
+          "Sid": "SeeDatabases",
+          "Effect": "Allow",
+          "Action": [
+           "rds:DescribeDBInstances",
+           "rds:DescribeDBSnapshots",
+           "rds:DescribeDBInstanceAutomatedBackups",
+           "rds:DescribePendingMaintenanceActions",
+           "rds:DescribeEvents",
+           "rds:DescribeDBMajorEngineVersions",
+           "rds:ListTagsForResource",
+           "cloudwatch:GetMetricData",
+           "ec2:DescribeSecurityGroups"
+          ],
+          "Resource": "*",
+          "Condition": {
+           "StringEquals": {
+            "aws:RequestedRegion": {
+             "Fn::Sub": "${AWS::Region}"
+            }
+           }
+          }
+         },
+         {
+          "Sid": "StartAndStop",
+          "Effect": "Allow",
+          "Action": [
+           "rds:StartDBInstance",
+           "rds:StopDBInstance"
+          ],
+          "Resource": {
+           "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+          }
+         },
+         {
+          "Sid": "BackUp",
+          "Effect": "Allow",
+          "Action": [
+           "rds:CreateDBSnapshot"
+          ],
+          "Resource": [
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:*"
+           }
+          ]
+         },
+         {
+          "Sid": "MarkOwnBackups",
+          "Effect": "Allow",
+          "Action": [
+           "rds:AddTagsToResource"
+          ],
+          "Resource": {
+           "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:*"
+          },
+          "Condition": {
+           "StringEquals": {
+            "aws:RequestTag/ManagedBy": "tidewater-rds"
+           },
+           "ForAllValues:StringEquals": {
+            "aws:TagKeys": [
+             "ManagedBy"
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "start-stop-backup"
+      }
+     ]
+    }
+   },
+   "ThisComputerProfile": {
+    "Type": "AWS::RolesAnywhere::Profile",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "start-stop-backup"
+      }
+     ],
+     "DurationSeconds": 3600,
+     "RoleArns": [
+      {
+       "Fn::GetAtt": [
+        "TidewaterRdsRole",
+        "Arn"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "Outputs": {
+   "FinishInTidewater": {
+    "Description": "Click this link to go back to Tidewater.",
+    "Value": {
+     "Fn::Sub": "https://console.example/setup/aws?key=key&from=tidewater-rds%3A1%3A${AWS::AccountId}%3A${AWS::Region}%3A${ThisComputer.TrustAnchorId}%3A${ThisComputerProfile.ProfileId}%3A${AWS::StackName}%3Astart-stop-backup"
+    }
+   },
+   "ConnectionValue": {
+    "Description": "Only if the link does not work: paste this in Tidewater. It is not a password.",
+    "Value": {
+     "Fn::Sub": "tidewater-rds:1:${AWS::AccountId}:${AWS::Region}:${ThisComputer.TrustAnchorId}:${ThisComputerProfile.ProfileId}:${AWS::StackName}:start-stop-backup"
+    }
+   }
+  }
+ },
+ "everything": {
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Turns on Amazon RDS in Tidewater, at the level you picked. To take it away again, delete this stack.",
+  "Metadata": {
+   "Tidewater": {
+    "Level": "Everything",
+    "Undo": "To undo it, delete the stack tidewater-rds in AWS. Your databases and their backups stay, also those Tidewater made, and go on costing money until you delete them."
+   }
+  },
+  "Resources": {
+   "ThisComputer": {
+    "Type": "AWS::RolesAnywhere::TrustAnchor",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "everything"
+      }
+     ],
+     "Source": {
+      "SourceType": "CERTIFICATE_BUNDLE",
+      "SourceData": {
+       "X509CertificateData": "CERTIFICATE"
+      }
+     }
+    }
+   },
+   "TidewaterRdsRole": {
+    "Type": "AWS::IAM::Role",
+    "Properties": {
+     "RoleName": "tidewater-rds-tool",
+     "Description": "Tidewater for Amazon RDS: Everything",
+     "MaxSessionDuration": 3600,
+     "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "rolesanywhere.amazonaws.com"
+        },
+        "Action": [
+         "sts:AssumeRole",
+         "sts:SetSourceIdentity",
+         "sts:TagSession"
+        ],
+        "Condition": {
+         "ArnEquals": {
+          "aws:SourceArn": {
+           "Fn::GetAtt": [
+            "ThisComputer",
+            "TrustAnchorArn"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     },
+     "Policies": [
+      {
+       "PolicyName": "tidewater-rds-tool",
+       "PolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+         {
+          "Sid": "SeeDatabases",
+          "Effect": "Allow",
+          "Action": [
+           "rds:DescribeDBInstances",
+           "rds:DescribeDBSnapshots",
+           "rds:DescribeDBInstanceAutomatedBackups",
+           "rds:DescribePendingMaintenanceActions",
+           "rds:DescribeEvents",
+           "rds:DescribeDBMajorEngineVersions",
+           "rds:ListTagsForResource",
+           "cloudwatch:GetMetricData",
+           "ec2:DescribeSecurityGroups"
+          ],
+          "Resource": "*",
+          "Condition": {
+           "StringEquals": {
+            "aws:RequestedRegion": {
+             "Fn::Sub": "${AWS::Region}"
+            }
+           }
+          }
+         },
+         {
+          "Sid": "StartAndStop",
+          "Effect": "Allow",
+          "Action": [
+           "rds:StartDBInstance",
+           "rds:StopDBInstance"
+          ],
+          "Resource": {
+           "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+          }
+         },
+         {
+          "Sid": "BackUp",
+          "Effect": "Allow",
+          "Action": [
+           "rds:CreateDBSnapshot"
+          ],
+          "Resource": [
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:*"
+           }
+          ]
+         },
+         {
+          "Sid": "MarkOwnBackups",
+          "Effect": "Allow",
+          "Action": [
+           "rds:AddTagsToResource"
+          ],
+          "Resource": {
+           "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:*"
+          },
+          "Condition": {
+           "StringEquals": {
+            "aws:RequestTag/ManagedBy": "tidewater-rds"
+           },
+           "ForAllValues:StringEquals": {
+            "aws:TagKeys": [
+             "ManagedBy"
+            ]
+           }
+          }
+         },
+         {
+          "Sid": "ChangeSettings",
+          "Effect": "Allow",
+          "Action": [
+           "rds:ModifyDBInstance"
+          ],
+          "Resource": {
+           "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+          }
+         },
+         {
+          "Sid": "RestoreAsNewNeverPublic",
+          "Effect": "Allow",
+          "Action": [
+           "rds:RestoreDBInstanceToPointInTime",
+           "rds:RestoreDBInstanceFromDBSnapshot"
+          ],
+          "Resource": [
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:auto-backup:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:subgrp:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:pg:*"
+           },
+           {
+            "Fn::Sub": "arn:aws:rds:${AWS::Region}:${AWS::AccountId}:og:*"
+           }
+          ],
+          "Condition": {
+           "Bool": {
+            "rds:PubliclyAccessible": "false"
+           }
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "everything"
+      }
+     ]
+    }
+   },
+   "ThisComputerProfile": {
+    "Type": "AWS::RolesAnywhere::Profile",
+    "Properties": {
+     "Name": "tidewater-rds",
+     "Enabled": true,
+     "Tags": [
+      {
+       "Key": "created-by",
+       "Value": "tidewater-rds/turn-on"
+      },
+      {
+       "Key": "TidewaterLevel",
+       "Value": "everything"
+      }
+     ],
+     "DurationSeconds": 3600,
+     "RoleArns": [
+      {
+       "Fn::GetAtt": [
+        "TidewaterRdsRole",
+        "Arn"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "Outputs": {
+   "FinishInTidewater": {
+    "Description": "Click this link to go back to Tidewater.",
+    "Value": {
+     "Fn::Sub": "https://console.example/setup/aws?key=key&from=tidewater-rds%3A1%3A${AWS::AccountId}%3A${AWS::Region}%3A${ThisComputer.TrustAnchorId}%3A${ThisComputerProfile.ProfileId}%3A${AWS::StackName}%3Aeverything"
+    }
+   },
+   "ConnectionValue": {
+    "Description": "Only if the link does not work: paste this in Tidewater. It is not a password.",
+    "Value": {
+     "Fn::Sub": "tidewater-rds:1:${AWS::AccountId}:${AWS::Region}:${ThisComputer.TrustAnchorId}:${ThisComputerProfile.ProfileId}:${AWS::StackName}:everything"
+    }
+   }
+  }
+ }
+}

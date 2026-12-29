@@ -1,0 +1,58 @@
+# CI: the full check (scripts/check.sh, never --quick), on three Python versions.
+# Runs once this folder is its own repository (GitHub reads only a repository's top .github folder).
+name: ci
+# GitHub charges for each minute, and jobs save to main all day, so a save to main starts no run. The full checks run on
+# every release commit (its release/X.Y.Z branch), on pull requests, once a week on main, and by hand (Run workflow).
+# A push or pull request that changes only the status, decisions or handoff notes starts no run: those saves used up the
+# month's minutes. Anything else in it, however small, runs everything. tests/test_workflows.py keeps the list this short.
+on:
+  push:
+    branches: ['release/**']
+    paths-ignore: [docs/status.md, docs/decisions.md, 'docs/handoff/**']
+  schedule:
+    - cron: "11 6 * * 1" # Mondays, on main
+  workflow_dispatch:
+permissions:
+  contents: read
+# A run started by hand on a work branch is stopped by the next one there
+# (only the latest state matters, and a stopped run sends no failure email). A started run on main or a
+# release branch always finishes. A release commit is also pushed to its own branch release/X.Y.Z: that run belongs to
+# the release alone, and the tag goes on that commit once it is green.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests, then private details and secrets
+        run: scripts/check.sh
+      - name: The package builds
+        run: uv build
+  # The tools are used on Windows and Mac desktops too: saving files is where the systems differ most.
+  desktop:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Saving files, and who may read the token file
+        run: uv run --group dev pytest -q tests/test_files_portable.py tests/test_windows_token.py

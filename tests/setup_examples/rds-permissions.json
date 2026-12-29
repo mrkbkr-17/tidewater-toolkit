@@ -1,0 +1,96 @@
+{
+ "look": [
+  {
+   "Sid": "SeeDatabases",
+   "Effect": "Allow",
+   "Action": [
+    "rds:DescribeDBInstances",
+    "rds:DescribeDBSnapshots",
+    "rds:DescribeDBInstanceAutomatedBackups",
+    "rds:DescribePendingMaintenanceActions",
+    "rds:DescribeEvents",
+    "rds:DescribeDBMajorEngineVersions",
+    "rds:ListTagsForResource",
+    "cloudwatch:GetMetricData",
+    "ec2:DescribeSecurityGroups"
+   ],
+   "Resource": "*",
+   "Condition": {
+    "StringEquals": {
+     "aws:RequestedRegion": "REGION"
+    }
+   }
+  }
+ ],
+ "start_stop_backup_adds": [
+  {
+   "Sid": "StartAndStop",
+   "Effect": "Allow",
+   "Action": [
+    "rds:StartDBInstance",
+    "rds:StopDBInstance"
+   ],
+   "Resource": "arn:aws:rds:REGION:ACCOUNT:db:*"
+  },
+  {
+   "Sid": "BackUp",
+   "Effect": "Allow",
+   "Action": [
+    "rds:CreateDBSnapshot"
+   ],
+   "Resource": [
+    "arn:aws:rds:REGION:ACCOUNT:db:*",
+    "arn:aws:rds:REGION:ACCOUNT:snapshot:*"
+   ]
+  },
+  {
+   "Sid": "MarkOwnBackups",
+   "Effect": "Allow",
+   "Action": [
+    "rds:AddTagsToResource"
+   ],
+   "Resource": "arn:aws:rds:REGION:ACCOUNT:snapshot:*",
+   "Condition": {
+    "StringEquals": {
+     "aws:RequestTag/ManagedBy": "tidewater-rds"
+    },
+    "ForAllValues:StringEquals": {
+     "aws:TagKeys": [
+      "ManagedBy"
+     ]
+    }
+   }
+  }
+ ],
+ "everything_adds": [
+  {
+   "Sid": "ChangeSettings",
+   "Effect": "Allow",
+   "Action": [
+    "rds:ModifyDBInstance"
+   ],
+   "Resource": "arn:aws:rds:REGION:ACCOUNT:db:*"
+  },
+  {
+   "Sid": "RestoreAsNewNeverPublic",
+   "Effect": "Allow",
+   "Action": [
+    "rds:RestoreDBInstanceToPointInTime",
+    "rds:RestoreDBInstanceFromDBSnapshot"
+   ],
+   "Resource": [
+    "arn:aws:rds:REGION:ACCOUNT:db:*",
+    "arn:aws:rds:REGION:ACCOUNT:snapshot:*",
+    "arn:aws:rds:REGION:ACCOUNT:auto-backup:*",
+    "arn:aws:rds:REGION:ACCOUNT:subgrp:*",
+    "arn:aws:rds:REGION:ACCOUNT:pg:*",
+    "arn:aws:rds:REGION:ACCOUNT:og:*"
+   ],
+   "Condition": {
+    "Bool": {
+     "rds:PubliclyAccessible": "false"
+    }
+   }
+  }
+ ]
+}

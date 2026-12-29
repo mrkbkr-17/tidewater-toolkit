@@ -1,0 +1,32 @@
+[project]
+name = "tidewater-toolkit"
+version = "0.9.5"
+description = "The small shared kit under the Tidewater tools: exact plans of AWS calls sealed with a checksum, a careful apply, AWS access with an allow-list, settings and command-line helpers"
+readme = "README.md"
+license = "FSL-1.1-ALv2"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+# plan, apply, settings and cli need only the standard library. boto3 is imported only when a tool
+# really reaches AWS (aws.py) and by the test helpers.
+dependencies = ["boto3>=1.35"]
+
+[project.scripts]
+tw-release = "tidewater_toolkit.release:main"
+tw-deb = "tidewater_toolkit.deb:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.20"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.tidewater.private-names]
+# Sentences on Catalog's pages that read like a first name.
+not-a-name = ["Mark saved.", "Mark it"]
+
+[tool.uv.build-backend]
+module-name = ["tidewater_toolkit", "tidewater_kit"]

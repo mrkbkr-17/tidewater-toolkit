@@ -1,0 +1,139 @@
+{
+  "kind": "tidewater-s3compat-plan",
+  "version": 1,
+  "provider": "localstack",
+  "action": "create",
+  "bucket": "made-up-bucket",
+  "region": "us-east-1",
+  "endpoint": "http://localhost:4566",
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "CreateBucket",
+      "purpose": "make the bucket",
+      "parameters": {
+        "Bucket": "made-up-bucket"
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutPublicAccessBlock",
+      "purpose": "block all public access",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketOwnershipControls",
+      "purpose": "turn ACLs off",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketVersioning",
+      "purpose": "keep old versions",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketEncryption",
+      "purpose": "encrypt new objects (SSE-S3)",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "ServerSideEncryptionConfiguration": {
+          "Rules": [
+            {
+              "ApplyServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              },
+              "BucketKeyEnabled": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketPolicy",
+      "purpose": "refuse plain http (TLS only)",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"TidewaterTlsOnly\", \"Effect\": \"Deny\", \"Principal\": \"*\", \"Action\": \"s3:*\", \"Resource\": [\"arn:aws:s3:::made-up-bucket\", \"arn:aws:s3:::made-up-bucket/*\"], \"Condition\": {\"Bool\": {\"aws:SecureTransport\": \"false\"}}}]}"
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketLifecycleConfiguration",
+      "purpose": "clear old versions after 7 days and unfinished uploads after 7 days",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ID": "tidewater-old-versions",
+              "Status": "Enabled",
+              "Filter": {},
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 7
+              }
+            },
+            {
+              "ID": "tidewater-unfinished-uploads",
+              "Status": "Enabled",
+              "Filter": {},
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketTagging",
+      "purpose": "keep the bucket's record in its tags",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Tagging": {
+          "TagSet": [
+            {
+              "Key": "ManagedBy",
+              "Value": "tidewater-buckets"
+            },
+            {
+              "Key": "Owner",
+              "Value": "pat"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "limits": [],
+  "refused": null,
+  "confirm": null,
+  "checksum": "sha256:6715d4e477cd73634acd7d5ff1d058f931ee3a434e269b94e8850ec93f97bcd9"
+}

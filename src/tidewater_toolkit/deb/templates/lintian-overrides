@@ -1,0 +1,15 @@
+# An add-on tool lives under /opt, with its own Python (docs/deb-packages.md in tidewater-toolkit).
+@PACKAGE@: dir-or-file-in-opt [opt/tidewater/*]
+@PACKAGE@: wrong-path-for-interpreter * [opt/tidewater/@TOOL@/bin/*]
+@PACKAGE@: python3-script-but-no-python3-dep * [opt/tidewater/@TOOL@/bin/*]
+# Compiled at build time: the service cannot write there, and stray files would outlive the package.
+@PACKAGE@: package-installs-python-pycache-dir [opt/tidewater/@TOOL@/python/*]
+# The bundled Python as its own project builds it.
+@PACKAGE@: embedded-library * [opt/tidewater/@TOOL@/python/*]
+@PACKAGE@: unstripped-binary-or-object [opt/tidewater/@TOOL@/python/*]
+@PACKAGE@: hardening-no-pie [opt/tidewater/@TOOL@/python/*]
+@PACKAGE@: script-not-executable [opt/tidewater/@TOOL@/python/*]
+@PACKAGE@: unusual-interpreter * [opt/tidewater/@TOOL@/python/*]
+# Every command has --help; this is not an upload to Debian itself.
+@PACKAGE@: no-manual-page [usr/bin/*]
+@PACKAGE@: initial-upload-closes-no-bugs [usr/share/doc/@PACKAGE@/changelog.Debian.gz:1]

@@ -1,0 +1,27 @@
+# Filled in by tidewater_toolkit.deb; the same for every tool. https://nfpm.goreleaser.com/configuration/
+name: @NAME@
+arch: @ARCH@
+platform: linux
+version: @VERSION@
+version_schema: none
+release: @RELEASE@
+section: admin
+priority: optional
+maintainer: @MAINTAINER@
+description: @DESCRIPTION@
+homepage: @HOMEPAGE@
+license: @LICENCE@
+depends: @DEPENDS@
+conflicts: @CONFLICTS@
+replaces: @REPLACES@
+contents:
+  - src: @ROOT@
+    dst: /
+    type: tree
+scripts:
+  postinstall: @POSTINST@
+  preremove: @PRERM@
+  postremove: @POSTRM@
+deb:
+  compression: xz
+  fields: @FIELDS@

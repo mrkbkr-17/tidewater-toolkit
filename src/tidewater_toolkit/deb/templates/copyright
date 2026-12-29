@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: @PACKAGE@
+Comment: The bundled Python and Python packages keep their own licences, in
+ /opt/tidewater/@TOOL@/python/lib/python3.13/LICENSE.txt and in each package's
+ dist-info folder beside it. Those of the libraries built into that Python are
+ in LICENSE-libraries.txt, beside its LICENSE.txt.
+
+Files: *
+Copyright:@OWNER@
+License: @TERMS@

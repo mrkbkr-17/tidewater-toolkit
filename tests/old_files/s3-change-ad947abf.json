@@ -1,0 +1,74 @@
+{
+  "kind": "tidewater-s3compat-plan",
+  "version": 1,
+  "provider": "localstack",
+  "action": "change",
+  "bucket": "made-up-bucket",
+  "region": "us-east-1",
+  "endpoint": "http://localhost:4566",
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "PutBucketVersioning",
+      "purpose": "keep old versions",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketPolicy",
+      "purpose": "refuse plain http (TLS only), keeping the policy's other statements",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Sid\": \"Theirs\", \"Effect\": \"Deny\", \"Principal\": \"*\", \"Action\": \"s3:PutObject\", \"Resource\": \"arn:aws:s3:::made-up-bucket/*\"}, {\"Sid\": \"TidewaterTlsOnly\", \"Effect\": \"Deny\", \"Principal\": \"*\", \"Action\": \"s3:*\", \"Resource\": [\"arn:aws:s3:::made-up-bucket\", \"arn:aws:s3:::made-up-bucket/*\"], \"Condition\": {\"Bool\": {\"aws:SecureTransport\": \"false\"}}}]}"
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketLifecycleConfiguration",
+      "purpose": "clear old versions after 7 days and unfinished uploads after 7 days, keeping the other rules",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ID": "theirs",
+              "Status": "Enabled",
+              "Filter": {
+                "Prefix": "logs/"
+              },
+              "Expiration": {
+                "Days": 90
+              }
+            },
+            {
+              "ID": "tidewater-old-versions",
+              "Status": "Enabled",
+              "Filter": {},
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 7
+              }
+            },
+            {
+              "ID": "tidewater-unfinished-uploads",
+              "Status": "Enabled",
+              "Filter": {},
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "limits": [],
+  "refused": null,
+  "confirm": null,
+  "checksum": "sha256:7d4386e79da0f8bbf6dfdc59559441c0c651ea5be3653aab195cf779b81b3d83"
+}

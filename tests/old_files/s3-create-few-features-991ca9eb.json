@@ -1,0 +1,55 @@
+{
+  "kind": "tidewater-s3compat-plan",
+  "version": 1,
+  "provider": "made-up",
+  "action": "create",
+  "bucket": "made-up-bucket",
+  "region": "eu-1",
+  "endpoint": "https://s3.eu-1.example.com",
+  "calls": [
+    {
+      "service": "s3",
+      "operation": "CreateBucket",
+      "purpose": "make the bucket",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "CreateBucketConfiguration": {
+          "LocationConstraint": "eu-1"
+        }
+      }
+    },
+    {
+      "service": "s3",
+      "operation": "PutBucketTagging",
+      "purpose": "keep the bucket's record in its tags",
+      "parameters": {
+        "Bucket": "made-up-bucket",
+        "Tagging": {
+          "TagSet": [
+            {
+              "Key": "ManagedBy",
+              "Value": "tidewater-buckets"
+            },
+            {
+              "Key": "Owner",
+              "Value": "pat"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [
+    "Lifecycle rules: not on this provider, so old versions and unfinished uploads stay until removed by hand."
+  ],
+  "limits": [
+    "Public access block: not on this provider, so the bucket is private only as far as the provider's own defaults go.",
+    "Object ownership (ACLs off): not on this provider, so ACLs cannot be turned off here.",
+    "Versioning: not on this provider, so a deleted or overwritten object cannot be brought back.",
+    "Default encryption: not on this provider, so objects may be kept unencrypted.",
+    "Bucket policies: not on this provider, so plain http cannot be refused for this bucket."
+  ],
+  "refused": null,
+  "confirm": null,
+  "checksum": "sha256:2ab122fa0cc5729e5c052b9f57042388f00e0c162a322b8bc008970cab1df106"
+}

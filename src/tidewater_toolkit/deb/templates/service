@@ -1,0 +1,66 @@
+[Unit]
+Description=@SUMMARY@
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# @shared
+User=tidewater
+Group=tidewater
+# @end
+# @own
+User=@OWN@
+Group=@OWN@
+# @end
+EnvironmentFile=/opt/tidewater/@TOOL@/service.env
+WorkingDirectory=@HOME@
+ExecStart=@SERVE@
+Restart=on-failure
+RestartSec=5
+# A service that runs away cannot take the computer down: above MemoryHigh it is slowed, at MemoryMax it is stopped and
+# started again. To set your own: sudo systemctl edit @PACKAGE@ (an update keeps it).
+MemoryHigh=@MEMORYHIGH@
+MemoryMax=@MEMORYMAX@
+# Says in the log and the status when it was the memory limit.
+ExecStartPost=-/opt/tidewater/@TOOL@/bin/memory-note started
+ExecStopPost=-/opt/tidewater/@TOOL@/bin/memory-note stopped
+NotifyAccess=all
+RuntimeDirectory=@PACKAGE@
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+UMask=0077
+# @shared
+# The service can write its settings and data, the shared tag and naming rules, and nothing else.
+ProtectSystem=strict
+ReadWritePaths=/etc/tidewater /var/lib/tidewater
+# @end
+# @own
+# The service can write in its own private folder and in the one every user may read, and nowhere else.
+ProtectSystem=strict
+ReadWritePaths=@HOME@ /var/lib/tidewater/@TOOL@/public
+# @end
+# @settings
+# And in its settings.
+ReadWritePaths=/etc/tidewater/@TOOL@
+# @end
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
